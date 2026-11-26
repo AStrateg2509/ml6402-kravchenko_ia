@@ -168,12 +168,13 @@ class GBDT:
                 if gain > best:
                     best, split = gain, (feature, threshold)
             if best > 0:
-                priority = depth
+                priority = -best if self.grow_policy == "lossguide" else depth
                 heapq.heappush(queue, (priority, index, split, rows, depth))
             return index
 
         add(rows, 0)
-        while queue:
+        limit = self.max_leaves if self.grow_policy == "lossguide" else None
+        while queue and (limit is None or (len(nodes) + 1)//2 < limit):
             _, index, (feature, threshold), rows, depth = heapq.heappop(queue)
             mask = X[rows, feature] <= threshold
             left = add(rows[mask], depth + 1)
